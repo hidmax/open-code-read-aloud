@@ -63,6 +63,17 @@ python read-aloud.py
 - [`NOTES.md`](NOTES.md) — архитектура, рекомендации, лицензии (RU/EN).
 - [`TEXT-GUIDE.md`](TEXT-GUIDE.md) — как оформлять текст для качественной озвучки (RU/EN).
 
+### История создания
+Сначала искали **голосовой ввод** (диктовку) в OpenCode — пробовали VOSK, Hex voice input, OpenLive, kokon — и отложили. Затем развернулись на **озвучку ответов** и перебрали три движка:
+
+| Движок | Итог |
+|---|---|
+| Piper | лёгкий (MIT), но слабый русский |
+| Coqui XTTS v2 | отличный голос, но тяжёлый и некоммерческая лицензия |
+| **Silero v5** | **победитель** — 141 МБ, чёткий русский, много языков, быстро на CPU |
+
+Код написан в OpenCode с помощью **DeepSeek v4 Pro** (плюс встроенная модель OpenCode и Claude Haiku 5.5). Итого ~4,5 млн токенов и около **$9**.
+
 ### Лицензия
 - **Код** — MIT (`LICENSE`).
 - **Модель Silero v5** — CC BY-NC (некоммерческая), скачивается при первом запуске и не входит в репозиторий. Для коммерции используйте `v5_cis_base` (MIT) или Piper (MIT).
@@ -119,6 +130,17 @@ The model for each language is downloaded on first use.
 - [`INSTALL.md`](INSTALL.md) — step-by-step setup (RU/EN).
 - [`NOTES.md`](NOTES.md) — architecture, recommendations, licenses (RU/EN).
 - [`TEXT-GUIDE.md`](TEXT-GUIDE.md) — how to write text for good speech output (RU/EN).
+
+### History
+First we explored **voice input** (dictation) into OpenCode — tried VOSK, Hex voice input, OpenLive, kokon — and put it aside. Then we turned to **reading answers aloud** and went through three engines:
+
+| Engine | Result |
+|---|---|
+| Piper | lightweight (MIT), but weak Russian |
+| Coqui XTTS v2 | great voice, but heavy and non-commercial license |
+| **Silero v5** | **winner** — 141 MB, crisp Russian, many languages, fast on CPU |
+
+The code was written in OpenCode with **DeepSeek v4 Pro** (plus OpenCode's built-in model and Claude Haiku 5.5). Total: ~4.5M tokens and about **$9**.
 
 ### License
 - **Code** — MIT (`LICENSE`).
