@@ -1,0 +1,9 @@
+torch
+torchaudio
+silero
+omegaconf
+num2words
+pygame
+pystray
+pillow
+keyboard

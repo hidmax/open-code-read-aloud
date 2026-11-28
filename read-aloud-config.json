@@ -1,0 +1,8 @@
+{
+  "speed_ru": 100,
+  "speaker": "xenia",
+  "auto_read": false,
+  "hotkey_read": "ctrl+alt+r",
+  "hotkey_pause": "ctrl+alt+p",
+  "hotkey_stop": "ctrl+alt+s"
+}
