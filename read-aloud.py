@@ -28,6 +28,7 @@ ERROR_LOG = os.path.join(SCRIPT_DIR, "read-aloud-error.log")
 DEFAULTS = {
     "speed_ru": 100,
     "speaker": "xenia",
+    "language": "ru",
     "auto_read": False,
     "hotkey_read": "ctrl+alt+r",
     "hotkey_pause": "ctrl+alt+p",
@@ -77,14 +78,14 @@ def apply_symbol_rules(text: str) -> str:
     return text
 
 
-def normalize_numbers(text: str) -> str:
+def normalize_numbers(text: str, lang: str = "ru") -> str:
     try:
         from num2words import num2words
 
         def repl(m):
             s = m.group(0)
             try:
-                return num2words(int(s), lang="ru")
+                return num2words(int(s), lang=lang)
             except Exception:
                 return s
 
@@ -128,7 +129,10 @@ def transliterate_latin(text: str) -> str:
     return "".join(out)
 
 
-def normalize_decimals(text: str) -> str:
+def normalize_decimals(text: str, lang: str = "ru") -> str:
+    if lang != "ru":
+        # для других языков вставляем "point", целые части дальше станут словами
+        return re.sub(r"\b(\d+)\.(\d+)\b", r"\1 point \2", text)
     try:
         from num2words import num2words
 
@@ -181,12 +185,13 @@ def ensure_periods(text: str) -> str:
     return "\n".join(lines)
 
 
-def prepare_text(text: str) -> str:
+def prepare_text(text: str, lang: str = "ru") -> str:
     text = apply_symbol_rules(text)
     text = add_pauses(text)
-    text = normalize_decimals(text)
-    text = normalize_numbers(text)
-    text = normalize_units(text)
+    text = normalize_decimals(text, lang)
+    text = normalize_numbers(text, lang)
+    if lang == "ru":
+        text = normalize_units(text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", " ", text)
     text = re.sub(r"[✅✔✓☑•·]", " ", text)
     # схлопнуть пробелы, но сохранить переносы строк (каждый перенос = пауза)
@@ -316,36 +321,40 @@ def list_assistant_messages() -> list:
         con.close()
 
 
-_silero_model = None
+_silero_models = {}
 _silero_lock = threading.Lock()
 
 
-def _get_silero():
-    global _silero_model
+def _get_silero(lang: str):
     with _silero_lock:
-        if _silero_model is None:
+        if lang not in _silero_models:
             from silero import silero_tts
-            _silero_model, _ = silero_tts(language="ru", speaker="v5_6_ru")
-    return _silero_model
+            m, _ = silero_tts(language=lang, speaker=LANGUAGES[lang]["model"])
+            _silero_models[lang] = m
+    return _silero_models[lang]
 
 
-def synth_silero_wav(text: str, speaker: str = "xenia", speed: int = 100) -> str:
-    import torch
-    import torchaudio
-    import numpy as np
-    model = _get_silero()
-    audio = model.apply_tts(text=text, speaker=speaker, sample_rate=24000)
-    spd = max(30, min(300, int(speed)))
-    target = int(22050 * 100.0 / spd)
-    audio = torchaudio.functional.resample(audio, 24000, target)
-    pcm = (audio.numpy().clip(-1.0, 1.0) * 32767).astype("int16")
-    wav = os.path.join(tempfile.mkdtemp(prefix="ra-"), "out.wav")
-    with wave.open(wav, "wb") as f:
-        f.setnchannels(1)
-        f.setsampwidth(2)
-        f.setframerate(22050)
-        f.writeframes(pcm.tobytes())
-    return wav
+def synth_silero_wav(text: str, speaker: str, speed: int, lang: str) -> str:
+    try:
+        import torch
+        import torchaudio
+        import numpy as np
+        model = _get_silero(lang)
+        rate = LANGUAGES[lang]["rate"]
+        audio = model.apply_tts(text=text, speaker=speaker, sample_rate=rate)
+        spd = max(30, min(300, int(speed)))
+        target = int(22050 * 100.0 / spd)
+        audio = torchaudio.functional.resample(audio, rate, target)
+        pcm = (audio.numpy().clip(-1.0, 1.0) * 32767).astype("int16")
+        wav = os.path.join(tempfile.mkdtemp(prefix="ra-"), "out.wav")
+        with wave.open(wav, "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(22050)
+            f.writeframes(pcm.tobytes())
+        return wav
+    except Exception:
+        return ""
 
 
 def concat_wavs(files, out: str, gap_s: float = 0.4) -> bool:
@@ -426,8 +435,21 @@ SPEED_SNAP = 3
 CTRL_CY = 26
 WAVE_H = 30
 WAVE_BARS = 26
-SPEAKERS = [("xenia", "Xenia"), ("kseniya", "Kseniya"), ("baya", "Baya"), ("aidar", "Aidar"), ("eugene", "Eugene")]
-SPEAKER_NAMES = dict(SPEAKERS)
+LANGUAGES = {
+    "ru": {"model": "v5_6_ru", "label": "Русский", "num": "ru", "rate": 24000,
+           "speakers": ["xenia", "kseniya", "baya", "aidar", "eugene"], "default": "xenia"},
+    "en": {"model": "v3_en", "label": "English", "num": "en", "rate": 48000,
+           "speakers": ["en_0", "en_1", "en_9", "en_13", "en_22", "en_38", "en_52", "en_77",
+                        "en_101", "en_117"], "default": "en_0"},
+    "de": {"model": "v3_de", "label": "Deutsch", "num": "de", "rate": 48000,
+           "speakers": ["bernd_ungerer", "eva_k", "friedrich", "hokuspokus", "karlsson"], "default": "eva_k"},
+    "es": {"model": "v3_es", "label": "Español", "num": "es", "rate": 48000,
+           "speakers": ["es_0", "es_1", "es_2"], "default": "es_0"},
+    "fr": {"model": "v3_fr", "label": "Français", "num": "fr", "rate": 48000,
+           "speakers": ["fr_0", "fr_1", "fr_2", "fr_3", "fr_4", "fr_5"], "default": "fr_0"},
+    "ua": {"model": "v4_ua", "label": "Українська", "num": "uk", "rate": 48000,
+           "speakers": ["mykyta"], "default": "mykyta"},
+}
 
 
 def fmt_time(sec: float) -> str:
@@ -499,6 +521,7 @@ class ReadAloudApp:
         self._gen = 0
         self._loaded = False
         self._voice_win = None
+        self._lang_win = None
         self._seek_pending = None
 
         try:
@@ -717,8 +740,8 @@ class ReadAloudApp:
         c.create_line(cx, cy + 6, cx, cy + 8, fill=ICON, width=1)
         c.create_line(cx - 3, cy + 8, cx + 3, cy + 8, fill=ICON, width=1)
         c.create_text(28, cy, text="Голос", anchor="w", fill=FG, font=FONT)
-        spk = self.cfg.get("speaker", "xenia")
-        c.create_text(CARD_W - 18, cy, text=SPEAKER_NAMES.get(spk, spk), anchor="e", fill=SUB, font=FONT)
+        spk = self.cfg.get("speaker", LANGUAGES[self._lang()]["default"])
+        c.create_text(CARD_W - 18, cy, text=self._speaker_label(spk), anchor="e", fill=SUB, font=FONT)
         c.create_line(CARD_W - 11, cy - 4, CARD_W - 8, cy, CARD_W - 11, cy + 4, fill=ICON, width=1,
                       capstyle="round", joinstyle="round")
 
@@ -813,12 +836,13 @@ class ReadAloudApp:
             return
         x = self.voice_c.winfo_rootx() - CARD_PAD
         y = self.voice_c.winfo_rooty() + self.voice_c.winfo_height() + 4 - CARD_PAD
-        cur = self.cfg.get("speaker", "xenia")
+        cur = self.cfg.get("speaker", LANGUAGES[self._lang()]["default"])
+        speakers = LANGUAGES[self._lang()]["speakers"]
 
         def build(body):
-            for key, name in SPEAKERS:
+            for key in speakers:
                 on = key == cur
-                rbtn(body, ("✓  " if on else "") + name, lambda k=key: self._set_speaker(k),
+                rbtn(body, ("✓  " if on else "") + self._speaker_label(key), lambda k=key: self._set_speaker(k),
                      CARD_W, 26, fill=TRACK if on else CARD, fg=ACCENT if on else FG,
                      hover=TRACK, align="w").pack(fill="x", pady=1)
 
@@ -836,6 +860,59 @@ class ReadAloudApp:
         self.cfg["speaker"] = key
         save_config(self.cfg)
         self._close_voice()
+        self._draw_voice()
+
+    def _lang(self):
+        lang = self.cfg.get("language", "ru")
+        return lang if lang in LANGUAGES else "ru"
+
+    def _speaker_label(self, spk):
+        return spk.capitalize() if self._lang() == "ru" else spk
+
+    def _draw_lang_btn(self):
+        c = getattr(self, "_lang_btn", None)
+        if c is None:
+            return
+        c.delete("all")
+        rounded_rect(c, 0, 0, 119, 25, 8, fill=TRACK, outline="")
+        c.create_text(60, 13, text=LANGUAGES[self._lang()]["label"], fill=FG, font=FONT)
+
+    def _open_lang_menu(self):
+        if self._lang_win is not None:
+            self._close_lang()
+            return
+        b = getattr(self, "_lang_btn", None)
+        if b is None:
+            return
+        x = b.winfo_rootx() - CARD_PAD
+        y = b.winfo_rooty() + b.winfo_height() + 4 - CARD_PAD
+        cur = self._lang()
+
+        def build(body):
+            for key in LANGUAGES:
+                on = key == cur
+                rbtn(body, ("✓  " if on else "") + LANGUAGES[key]["label"], lambda k=key: self._set_language(k),
+                     150, 26, fill=TRACK if on else CARD, fg=ACCENT if on else FG,
+                     hover=TRACK, align="w").pack(fill="x", pady=1)
+
+        self._lang_win = self._open_card(x, y, build)
+
+    def _close_lang(self):
+        try:
+            if self._lang_win is not None:
+                self._lang_win.destroy()
+        except Exception:
+            pass
+        self._lang_win = None
+
+    def _set_language(self, key):
+        if key not in LANGUAGES:
+            return
+        self.cfg["language"] = key
+        self.cfg["speaker"] = LANGUAGES[key]["default"]
+        save_config(self.cfg)
+        self._close_lang()
+        self._draw_lang_btn()
         self._draw_voice()
 
     def _open_settings(self):
@@ -862,6 +939,15 @@ class ReadAloudApp:
             self._switch.pack(side="right")
             self._switch.bind("<Button-1>", lambda e: self._toggle_auto_switch())
             self._draw_switch()
+
+            row2 = tk.Frame(body, bg=CARD)
+            row2.pack(fill="x", pady=(0, 8))
+            tk.Label(row2, text="Язык", bg=CARD, fg=FG, font=FONT).pack(side="left")
+            self._lang_btn = tk.Canvas(row2, width=120, height=26, bg=CARD, highlightthickness=0, bd=0,
+                                       cursor="hand2")
+            self._lang_btn.pack(side="right")
+            self._lang_btn.bind("<Button-1>", lambda e: self._open_lang_menu())
+            self._draw_lang_btn()
 
             tk.Label(body, text="Горячие клавиши", bg=CARD, fg=SUB, font=FONT).pack(anchor="w", pady=(2, 4))
             self.hk_read_var = tk.StringVar(value=self.cfg["hotkey_read"])
@@ -893,6 +979,7 @@ class ReadAloudApp:
         except Exception:
             pass
         self._settings_win = None
+        self._close_lang()
 
     def _entry_field(self, parent, var, w=112, h=24):
         c = tk.Canvas(parent, width=w, height=h, bg=CARD, highlightthickness=0, bd=0)
@@ -1132,16 +1219,19 @@ class ReadAloudApp:
 
     def _synth_worker(self, mid, gen):
         final = ""
+        hint = ""
         try:
             raw = assistant_text_by_id(mid) if mid else last_assistant_text()
-            text = prepare_text(raw)
+            lang = self._lang()
+            text = prepare_text(raw, lang)
             if text:
-                text = transliterate_latin(text)  # латиница -> кириллица, чтобы Silero всё читал
-                spk = self.cfg.get("speaker", "xenia")
+                if lang == "ru":
+                    text = transliterate_latin(text)  # латиница -> кириллица, чтобы Silero всё читал
+                spk = self.cfg.get("speaker", LANGUAGES[lang]["default"])
                 spd = self._clamp_speed(self.cfg.get("speed_ru", 100))
                 wavs = []
                 for seg in split_segments(text):
-                    w = synth_silero_wav(seg, speaker=spk, speed=spd)
+                    w = synth_silero_wav(seg, speaker=spk, speed=spd, lang=lang)
                     if w:
                         wavs.append(w)
                 if wavs:
@@ -1151,12 +1241,22 @@ class ReadAloudApp:
                         final = ""
                     for w in wavs:
                         shutil.rmtree(os.path.dirname(w), ignore_errors=True)
+                else:
+                    hint = f"Нет звука: текст не на языке «{LANGUAGES[lang]['label']}»"
         except Exception:
             final = ""
         try:
-            self.root.after(0, lambda: self._play(final, gen))
+            if final:
+                self.root.after(0, lambda: self._play(final, gen))
+            else:
+                self.root.after(0, lambda: self._finish_hint(hint))
         except Exception:
             pass
+
+    def _finish_hint(self, hint):
+        self._finish()
+        if hint and not self._queue:
+            self._set_status(hint, SUB)
 
     def _auto_worker(self):
         last_seen_id = None

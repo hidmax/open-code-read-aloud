@@ -1,180 +1,122 @@
-# NOTES.md — архитектура, рекомендации и подводные камни
+# NOTES.md — Архитектура и примечания / Architecture & notes
 
-Справочник для агента/разработчика, который будет дорабатывать или портировать проект.
+Справочник для разработчика, который будет дорабатывать или портировать проект.
+<br>Reference for developers extending or porting the project.
 
 ---
 
-## 1. Архитектура
+## Русский
 
+### 1. Архитектура
 Один файл `read-aloud.py` объединяет три слоя:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ UI (Tkinter)                                                │
-│  оверлей: -topmost, overrideredirect (без рамки), drag      │
-│  кнопки ▶/⏸/⏹, ◀/▶ (навигация), «—» (в трей), «Авто»       │
-│  компактный плеер 172px, ползунок 0.6–1.4, хоткеи               │
-├─────────────────────────────────────────────────────────────┤
-│ Логика                                                      │
-│  авто-наблюдатель (_auto_worker) — опрос БД OpenCode 1×1.5с │
-│  очередь чтения (_queue) — новые ответы по порядку          │
-│  навигация ◀/▶ — list_assistant_messages + _pos             │
-│  трей — pystray (отдельный поток, колбэки через root.after) │
-│  горячие клавиши — библиотека `keyboard` (add_hotkey)            │
-├─────────────────────────────────────────────────────────────┤
-│ Конвейер текста + синтез                                    │
-│  prepare_text → transliterate → split_segments → Silero     │
-└─────────────────────────────────────────────────────────────┘
+┌─ UI (Tkinter) ────────────────────────────────────┐
+│  оверлей, скруглённая карточка, волна, кнопки,   │
+│  прогресс с перемоткой, ползунок, трей           │
+├─ Логика ──────────────────────────────────────────┤
+│  авто-наблюдатель, очередь чтения, навигация,    │
+│  язык/голос, хоткеи (keyboard), трей (pystray)   │
+├─ Конвейер + синтез ───────────────────────────────┤
+│  prepare_text → transliterate(ru) → split → Silero│
+└───────────────────────────────────────────────────┘
 ```
 
-### Конвейер подготовки текста (`prepare_text`)
+### 2. Конвейер текста (`prepare_text`)
+Порядок важен (дроби ДО целых чисел):
+1. `apply_symbol_rules` — таблицы → «Смотри таблицу», replace/skip символы.
+2. `add_pauses` — заголовки/скобки/кавычки → переносы строк (паузы).
+3. `normalize_decimals` — дроби → слова (для ru: «полтора», «три целых…»; для других: «point»).
+4. `normalize_numbers` — целые → слова (num2words на языке).
+5. `normalize_units` — только для ru (МБ → «мегабайт»).
+6. Для ru — `transliterate_latin` (латиница → кириллица).
+7. `split_segments` — каждый перенос строки = пауза.
+8. `synth_silero_wav` — Silero → WAV 22050 Гц, склейка с паузами.
 
-Порядок важен (дроби ДО целых чисел, иначе `1.5` успеет стать «один.пять»):
+### 3. Языки
+Таблица `LANGUAGES`: `ru` (v5_6_ru, 5 голосов), `en` (v3_en), `de`, `es`, `fr`, `ua`.
+Каждая модель читает только свой алфавит (латиница для en/de/es/fr, кириллица для ua).
+Русский — универсальный: читает и русский, и английский (через транслитерацию).
 
-1. `apply_symbol_rules` — таблицы → «Смотри таблицу», `replace`, `skip`.
-2. `add_pauses` — заголовки `#`, скобки `()`, кавычки `«»"` → переносы строк (паузы).
-3. `normalize_decimals` — `1.5` → «полтора», `3.14` → «три целых четырнадцать сотых».
-4. `normalize_numbers` — целые → слова (num2words, `lang="ru"`).
-5. `normalize_units` — `МБ`→«мегабайт», `сек`→«секунд», `ГГц`→«гигагерц» и т.д.
-6. Удаление эмодзи/буллетов.
-7. `ensure_periods` — точка в конце строки, если нет знака препинания.
+### 4. Как читается база OpenCode
+SQLite read-only: `session_v2` (последняя сессия) → `session_message` (assistant) → `session_part` (text).
+Авто-чтение: ответ считается готовым, когда `data.time.completed` стоит и id не менялся 2 опроса (~3 с).
 
-Затем в `_synth_worker`:
+### 5. Рекомендации по доработке (TODO)
+- **Согласование числительных** — «полтора секунд» вместо «полторы секунды» (нужен грамматический модуль).
+- **Модель каждого языка качается отдельно** — если важен только русский, другие языки можно убрать из `LANGUAGES`.
 
-- `transliterate_latin` — латиница → кириллица (Silero не читает латиницу).
-- `split_segments` — каждый перенос строки = отдельный сегмент (= пауза), склейка только
-  внутри абзаца и только одного языка, до ~400 символов.
-- `synth_silero_wav` — Silero → WAV 22050 Гц mono 16-bit.
-- `concat_wavs` — склейка сегментов с паузой 0.4 с.
-- `_play` — pygame.mixer (pause/resume) или winsound (fallback).
+### 6. Лицензии (важно для коммерции)
+- **Код** — MIT.
+- **Silero v5_6_ru (русский)** — CC BY-NC (некоммерческая).
+- **Silero v5_cis_base** — MIT, но без автоударений (качество ниже).
+- **Piper** — MIT (голоса `ru_RU-*`, `en_US-*`).
 
-### Почему именно такой дизайн
-
-- **Silero для всего** — вместо двух движков (Piper RU + Piper EN). Английский решается
-  транслитерацией в кириллицу: «как вы бы сами произнесли» с русским акцентом. Проще и надёжнее.
-- **Транслитерация** появилась, потому что Silero **молча выбрасывает латиницу и цифры**
-  из текста (см. подводные камни). Поэтому латиницу надо заранее перевести в кириллицу,
-  а цифры — в слова.
-- **Паузы через переносы строк** — Silero не даёт управления паузами; каждая строка
-  синтезируется отдельным вызовом, а между вызовами вставляется тишина (0.4 с). Отсюда:
-  чем больше логических строк, тем естественнее паузы.
-
----
-
-## 2. Как читается база OpenCode
-
-Приложение подключается к SQLite-базе OpenCode в режиме read-only
-(`sqlite3.connect("file:...?mode=ro", uri=True)`).
-
-Схема (актуально для OpenCode desktop v2.4.x):
-
-- `session_v2` — сессии, `ORDER BY time_updated DESC LIMIT 1` → последняя сессия.
-- `session_message` — сообщения сессии (`type` = `user`/`assistant`), `ORDER BY seq DESC`.
-- `session_part` — части сообщения (`type='text'`, `data` = JSON `{"text": ...}`),
-  `ORDER BY ordinal` — порядок кусков текста внутри одного ответа.
-
-Функции:
-- `last_assistant_text()` — текст последнего ответа (для кнопки «Читать»).
-- `last_assistant_message_full()` — `(id, text, completed)`; `completed` берётся из
-  `data.time.completed` в `session_message`. Нужна для авто-чтения: читать только
-  **завершённый** ответ.
-
-### Логика авто-чтения
-
-`_auto_worker` опрашивает раз в 1.5 с. Чтобы не читать недописанный ответ:
-
-- ответ считается готовым, когда `completed == true` **и** id не менялся 2 опроса (~3 с);
-- прочитанный id запоминается в `self._last_read_id`, чтобы не читать дважды.
-
-> Если `data.time.completed` в конкретной версии OpenCode отсутствует — авто-чтение не
-> сработает. Тогда запасной вариант: определять «стабильность» по `time_updated` сообщения.
+### 7. Подводные камни
+1. **Silero выбрасывает чужие символы** — у русской модели это латиница и цифры (поэтому транслитерация + num2words); у латинских моделей — кириллица (поэтому «Нет звука», если язык не совпал).
+2. **Ограничение ~140 символов** на вызов — текст режется на сегменты.
+3. **Порядок нормализации** — дроби до целых, иначе `1.5` → «один.пять».
+4. **Первый запуск медленный** — загрузка модели 2–5 с.
+5. **Кэш модели** — `site-packages/silero/model/<id>.pt`.
+6. **Windows + pip** — использовать `python -m pip`.
+7. **pygame.mixer** — нужен для паузы; без него fallback `winsound` (без паузы).
+8. **Мьютекс одиночного экземпляра** — `CreateMutexW` (Windows).
 
 ---
 
-## 3. Рекомендации по доработке (TODO)
+## English
 
-### 3.1 Скорость чтения (сделано: ресемплинг)
-Скорость меняется одним ползунком 60–140% (100 = 1.0, с «прилипанием» к центру ±3) через ресемплинг: Silero генерирует аудио на
-24000 Гц, затем ресемплится в `22050 * 100/speed` и пишется на 22050 — это растягивает/
-сжимает темп без артефактов. Формула в `synth_silero_wav(text, speed=…)`.
-Английский ползунок убран (всё читает один русский голос).
-
-### 3.2 Переносимость путей (сделано)
-Пути вычисляются автоматически: конфиг и лог — рядом со скриптом (`os.path.dirname(__file__)`),
-база OpenCode — `~/.local/share/opencode/opencode.db` через `expanduser("~")`.
-Жёстко зашитых `C:\Users\<user>\...` больше нет.
-
-### 3.3 Мёртвый код (сделано: удалён Piper)
-Удалены остатки Piper-схемы: `PIPER`, `VOICES_DIR`, `VOICE_MODELS`, `synth_wav()`,
-импорты `subprocess` и `ttk`. Примечание: `lang_of()` — **не** мёртвый код, он используется
-в `split_segments()` для склейки сегментов одного языка.
-
-### 3.4 Хоткеи (сделано: `keyboard` вместо AutoHotkey)
-Глобальные горячие клавиши реализованы библиотекой `keyboard` (`add_hotkey` +
-`remove_all_hotkeys`), без внешних программ и без иконки в трее. Колбэки хоткеев
-выполняются в отдельном потоке и маршалируются в Tk через `root.after(0, …)`.
-
-### 3.5 Согласование числительных
-«полтора секунд» вместо «полторы секунды». Полноценное решение — грамматический модуль
-(род/число/падеж существительного). Для слуха разница мала; при желании — хардкод
-частых шаблонов (`полторы секунды`, `два с половиной часа` и т.п.).
-
----
-
-## 4. Лицензии (важно для коммерческого использования)
-
-Пользователь — самозанятый, для него важна коммерческая лицензия. Честно:
-
-- **Silero TTS, основные русские модели** (включая `v5_6_ru`) — лицензия **CC BY-NC 4.0**
-  (некоммерческая). Для личного использования — ок. Для коммерческого — **нельзя** без
-  отдельного соглашения.
-- **Silero `v5_cis_base`** — лицензия **MIT** (коммерчески свободна), но **без автоматической
-  расстановки ударений** (качество ниже, нужен ручной словарь ударений).
-- **Piper** — MIT (свободная), голоса `ru_RU-irina`/`en_US-lessac` — MIT. Если нужен
-  полностью коммерческий стек, Piper — безопасный выбор, но русское качество хуже Silero.
-- **num2words**, **pygame** — свободные лицензии (LGPL / LGPL).
-- **torch** — BSD-подобная.
-
-**Вывод**: для личного/домашнего использования текущая связка (Silero v5) — оптимальна.
-Перед коммерческим использованием замените модель на `v5_cis_base` (MIT) либо вернитесь
-к Piper (MIT).
-
----
-
-## 5. Подводные камни (почему так, а не иначе)
-
-1. **Silero выбрасывает латиницу и цифры.** В `prepare_text_input` символы вне алфавита
-   молча удаляются (`re.sub(r'[^{}]'.format(symbols), '', text)`). Поэтому:
-   - цифры → слова (`num2words`);
-   - латиница → кириллица (`transliterate_latin`).
-2. **Ограничение ~140 символов** на один вызов Silero (предупреждение в консоли). Поэтому
-   текст режется на сегменты `split_segments`.
-3. **Порядок нормализации**: дроби должны обрабатываться **до** целых чисел, иначе
-   `1.5` → `один.пять` (точка как разделитель) сломает дробь.
-4. **Первый запуск медленный**: загрузка модели torch.jit ~2–5 с, потом быстро.
-5. **Кэш модели Silero** — не в `~/.cache/torch/hub`, а в
-   `site-packages/silero/model/v5_6_ru.pt` (пакет `silero` сам туда качает через
-   `torch.hub.download_url_to_file`).
-6. **Windows + `pip`**: голый `pip` может блокироваться ExecutionPolicy PowerShell —
-   использовать `python -m pip`.
-7. **pygame.mixer** нужен для pause/resume; без него — fallback на `winsound` (без паузы).
-8. **Мьютекс одиночного экземпляра** (`CreateMutexW`) — защита от двойного запуска
-   (автозапуск + ярлык). Если портировать на macOS/Linux — заменить на другой механизм.
-
----
-
-## 6. Структура каталогов (как это разложено на рабочей машине)
+### 1. Architecture
+A single file `read-aloud.py` with three layers:
 
 ```
-C:\Users\User\.config\opencode\
-  read-aloud.py            ← само приложение
-  read-aloud-config.json   ← настройки
-  skip-symbols.json        ← фильтр символов/таблиц
-  read-aloud-error.log     ← лог краха (только при ошибке)
-
-C:\Users\User\.local\share\opencode\opencode.db   ← база OpenCode (источник текста)
-...\site-packages\silero\model\v5_6_ru.pt          ← кэш модели Silero (141 МБ)
-
-Автозапуск:  %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\read-aloud.lnk
-Ярлык:       Рабочий стол\Озвучка OpenCode.lnk
+┌─ UI (Tkinter) ────────────────────────────────────┐
+│  overlay, rounded card, waveform, buttons,        │
+│  seekable progress, speed slider, tray            │
+├─ Logic ───────────────────────────────────────────┤
+│  auto-watcher, read queue, navigation,            │
+│  language/voice, hotkeys (keyboard), tray (pystray)│
+├─ Pipeline + synthesis ────────────────────────────┤
+│  prepare_text → transliterate(ru) → split → Silero│
+└───────────────────────────────────────────────────┘
 ```
+
+### 2. Text pipeline (`prepare_text`)
+Order matters (decimals BEFORE integers):
+1. `apply_symbol_rules` — tables → phrase, replace/skip symbols.
+2. `add_pauses` — headings/parentheses/quotes → line breaks (pauses).
+3. `normalize_decimals` — decimals → words (ru: special forms; others: "point").
+4. `normalize_numbers` — integers → words (num2words per language).
+5. `normalize_units` — Russian only (МБ → "megabyte").
+6. For ru — `transliterate_latin` (Latin → Cyrillic).
+7. `split_segments` — each newline = a pause.
+8. `synth_silero_wav` — Silero → WAV 22050 Hz, concatenated with gaps.
+
+### 3. Languages
+The `LANGUAGES` table: `ru` (v5_6_ru, 5 voices), `en` (v3_en), `de`, `es`, `fr`, `ua`.
+Each model reads only its own alphabet (Latin for en/de/es/fr, Cyrillic for ua).
+Russian is universal: it reads both Russian and English (via transliteration).
+
+### 4. How the OpenCode DB is read
+Read-only SQLite: `session_v2` (latest session) → `session_message` (assistant) → `session_part` (text).
+Auto-read: an answer is considered done when `data.time.completed` is set and the id hasn't changed for 2 polls (~3 s).
+
+### 5. Recommendations (TODO)
+- **Numeral agreement** — "полтора секунд" instead of "полторы секунды" (needs a grammar module).
+- **Each language downloads its own model** — if only Russian matters, remove other entries from `LANGUAGES`.
+
+### 6. Licenses (important for commercial use)
+- **Code** — MIT.
+- **Silero v5_6_ru (Russian)** — CC BY-NC (non-commercial).
+- **Silero v5_cis_base** — MIT, but without automatic stress (lower quality).
+- **Piper** — MIT (`ru_RU-*`, `en_US-*` voices).
+
+### 7. Gotchas
+1. **Silero drops foreign characters** — the Russian model drops Latin/digits (hence transliteration + num2words); Latin models drop Cyrillic (hence "No sound" on language mismatch).
+2. **~140 char limit** per call — text is split into segments.
+3. **Normalization order** — decimals before integers, else `1.5` → "один.пять".
+4. **First run is slow** — model load takes 2–5 s.
+5. **Model cache** — `site-packages/silero/model/<id>.pt`.
+6. **Windows + pip** — use `python -m pip`.
+7. **pygame.mixer** — needed for pause; fallback `winsound` (no pause) otherwise.
+8. **Single-instance mutex** — `CreateMutexW` (Windows).

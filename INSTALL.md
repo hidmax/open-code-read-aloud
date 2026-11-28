@@ -1,276 +1,152 @@
-# Установка OpenCode Read Aloud
+# Установка / Installation — OpenCode Read Aloud
 
-Пошаговая инструкция для воспроизведения рабочего решения на любой машине Windows.
-Написана так, чтобы её мог выполнить другой агент или человек без доступа к исходной переписке.
-
----
-
-## 0. Что мы ставим
-
-Однофайловое Python-приложение (Tkinter) с оверлей-окном, которое:
-
-- читает вслух последний ответ ассистента **OpenCode**;
-- работает **полностью локально** (ничего не уходит в сеть после скачивания модели);
-- использует **Silero v5** для русского + **транслитерацию** для английского/латиницы;
-- умеет **авто-чтение** (следит за базой OpenCode и читает ответ, как только он готов);
-- читает новые ответы **по очереди** (очередь чтения) и даёт **навигацию ◀/▶** по истории ответов;
-- **сворачивается в системный трей** (меню иконки: показать/читать/пауза/стоп/выход);
-- фильтрует таблицы и символы, разворачивает числа/дроби/единицы в слова, расставляет паузы.
-
-**Итоговый движок — только Silero.** Piper в коде остался как «мёртвый» код (не вызывается) — ставить его **не обязательно**.
+Пошаговая инструкция для воспроизведения на любой машине Windows.
+<br>Step-by-step guide to reproduce on any Windows machine.
 
 ---
 
-## 1. Требования
+## Русский
 
+### 0. Что мы ставим
+Однофайловое Python-приложение (Tkinter) с оверлей-окном, которое читает вслух последний ответ ассистента OpenCode. Работает локально, офлайн. Движок — Silero (русский + 5 других языков).
+
+### 1. Требования
 | Что | Значение |
 |---|---|
 | ОС | Windows 10/11 (x64) |
-| Python | 3.10–3.12 (проверено на 3.12.10) |
-| CPU | любой с AVX2 (Silero работает на CPU) |
-| GPU | **не обязательна**; если есть NVIDIA + CUDA, torch сам её задействует |
-| ОЗУ | ~1,5 ГБ свободных |
-| Диск | ~250 МБ (torch) + ~141 МБ (модель Silero) |
+| Python | 3.10–3.12 |
+| Процессор | с AVX2 (любой современный) |
+| Видеокарта | не нужна (Silero работает на CPU) |
+| ОЗУ | ~1,5 ГБ |
+| Диск | ~250 МБ (torch) + ~141 МБ (русская модель) + по ~20–50 МБ на каждый доп. язык |
 
-> GPU-нюанс: проверено, что torch **cu126** (CUDA-версия) корректно работает и на CPU-машинах
-> без видеокарты — просто задействует CPU. Если точно не нужна CUDA, ставьте `torch` CPU-сборку
-> из <https://pytorch.org> (меньше по размеру).
-
----
-
-## 2. Получить файлы проекта
-
-В папке проекта лежат:
-
+### 2. Получить файлы проекта
 ```
 read-aloud.py            — основное приложение
-read-aloud-config.json   — настройки (скорость, голос, горячие клавиши, авто-чтение)
+read-aloud-config.json   — настройки (скорость, голос, язык, клавиши, авто)
 skip-symbols.json        — фильтр символов и таблиц
 requirements.txt         — зависимости Python
 LICENSE                  — лицензия (код — MIT)
-docs/screenshot.png      — скриншот интерфейса
-README.md / INSTALL.md   — обзор + установка
-NOTES.md                 — архитектура, рекомендации, лицензии
-TEXT-GUIDE.md            — как оформлять текст для качественной озвучки
+docs/screenshot.png      — скриншоты
+README.md / INSTALL.md / NOTES.md / TEXT-GUIDE.md
 ```
+Скопируйте в рабочую папку, например `C:\open-code-read-aloud\`. Пути к конфигу и базе определяются автоматически.
 
-Скопируйте эти файлы в рабочую папку, например `C:\open-code-read-aloud\`.
-Пути к конфигу и базе определяются автоматически (см. шаг 6).
-
----
-
-## 3. Установить зависимости Python
-
+### 3. Установить зависимости
 ```powershell
 python -m pip install --upgrade pip
-# вариант 1: всё сразу из requirements.txt (torch = CPU-сборка)
-python -m pip install -r requirements.txt
-# вариант 2: по-отдельности (для GPU поставьте torch с индексом cu126, см. примечание выше)
-python -m pip install torch torchaudio
-python -m pip install silero omegaconf num2words pygame pystray pillow keyboard
+python -m pip install -r requirements.txt        # CPU-сборка torch
+# для GPU поставьте torch с индексом cu126 с сайта pytorch.org
 ```
 
-> `omegaconf` — зависимость пакета `silero` (обычно подтягивается сам, но надёжнее поставить явно).
->
-> `keyboard` — библиотека глобальных горячих клавиш (см. шаг 5). Без внешних программ,
-> без иконки в трее.
+### 4. Модель Silero
+Скачивается **автоматически при первом использовании языка** (кэш — `site-packages/silero/model/`). Модель в репозиторий не входит.
 
-Проверка:
+### 5. Горячие клавиши
+Библиотека `keyboard` (ставится вместе с остальным). Отдельные программы не нужны, иконок в трее не создаёт. Обычно работает без прав администратора; если хоткеи не срабатывают — запустите от имени администратора.
 
+### 6. Пути
+Определяются автоматически: конфиг — рядом со скриптом, база OpenCode — `~/.local/share/opencode/opencode.db`. Править вручную не нужно.
+
+### 7. Запуск
 ```powershell
-python -c "import torch, torchaudio, silero, num2words, pygame; print('OK')"
+python read-aloud.py
 ```
+Окно появится по центру экрана. Первый синтез на языке загрузит модель (~2–5 с), дальше — доли секунды.
 
----
-
-## 4. Скачать модель Silero
-
-Модель скачивается **автоматически при первом запуске** (пакет `silero` кэширует её в
-`...\Lib\site-packages\silero\model\v5_6_ru.pt`, ~141 МБ).
-
-Чтобы скачать заранее (или на машине без интернета — скопировать файл вручную):
-
-```python
-from silero import silero_tts
-m, _ = silero_tts(language="ru", speaker="v5_6_ru")   # скачает и закэширует модель
-```
-
-Доступные голоса модели `v5_6_ru`: `aidar`, `baya`, `kseniya`, `eugene`, `xenia`.
-В приложении используется `xenia` (женский, наиболее естественный). Сменить можно в
-функции `synth_silero_wav()` (параметр `speaker`).
-
----
-
-## 5. Глобальные горячие клавиши (библиотека `keyboard`)
-
-Кнопки в окне работают всегда. **Глобальные** горячие клавиши (Ctrl+Alt+R/P/S),
-срабатывающие когда окно не в фокусе, приложение делает через Python-библиотеку `keyboard`
-(ставится вместе с остальными зависимостями, см. шаг 3). Отдельные программы **не нужны**,
-иконки в трее **не создаются**.
-
-Формат клавиш — как в конфиге: `ctrl+alt+r`, `ctrl+alt+p`, `ctrl+alt+s`
-(меняются в `read-aloud-config.json` или прямо в окне кнопкой «Применить клавиши»).
-
-> На Windows `keyboard` использует низкоуровневый хук и обычно работает без прав
-> администратора. Если хоткеи вдруг не срабатывают — запустите приложение от имени
-> администратора.
-
----
-
-## 6. Пути (определяются автоматически)
-
-Пути больше **не нужно** править вручную — они вычисляются в начале `read-aloud.py`:
-
-| Константа | Как определяется |
-|---|---|
-| `CONFIG`, `SKIP_CFG`, `ERROR_LOG` | рядом со скриптом (`os.path.dirname(__file__)`) |
-| `DB` | `~/.local/share/opencode/opencode.db` (база OpenCode, через `expanduser("~")`) |
-
-То есть достаточно положить `read-aloud.py`, `read-aloud-config.json` и `skip-symbols.json`
-в одну папку — приложение найдёт их само. База OpenCode ищется по стандартному пути,
-одинаковому на Windows 10/11.
-
----
-
-## 7. Настроить конфиги
-
-### `read-aloud-config.json`
-
-```json
-{
-  "speed_ru": 100,
-  "auto_read": true,
-  "hotkey_read": "ctrl+alt+r",
-  "hotkey_pause": "ctrl+alt+p",
-  "hotkey_stop": "ctrl+alt+s"
-}
-```
-
-| Ключ | Смысл |
-|---|---|
-| `speed_ru` | скорость речи, % (60–140; 100 = 1.0, естественная). Меняет темп Silero (ресемплинг) |
-| `auto_read` | авто-чтение; сохраняется при переключении галочки «Авто» |
-| `hotkey_*` | глобальные горячие клавиши |
-
-> Ключи `voice` и `speed` в старом конфиге — **устаревшие** (остатки Piper-схемы), можно удалить.
-
-### `skip-symbols.json`
-
-```json
-{
-  "skip_tables": true,
-  "table_phrase": "Смотри таблицу",
-  "skip": ["*", "#", "_", "|", "\\", "`", "~", "=", "^", "…", "→", "←", "↑", "↓"],
-  "replace": {
-    "&": " и ",
-    "%": " процентов ",
-    "№": " номер ",
-    "+": " плюс ",
-    "/": " слэш "
-  }
-}
-```
-
-- `skip_tables` — заменять markdown-таблицы фразой `table_phrase`.
-- `skip` — символы, которые удаляются (не читаются).
-- `replace` — символ → слово.
-
----
-
-## 8. Запуск
-
+### 8. Автозапуск и ярлык
+Приложение защищено от повторного запуска (мьютекс). Ярлык на рабочий стол (без консоли, через `pythonw.exe`):
 ```powershell
-python "C:\open-code-read-aloud\read-aloud.py"
-```
-
-Окно появится в правом верхнем углу, поверх всех окон. Первый запуск с синтезом
-загрузит модель Silero (~2–5 с), дальше — доли секунды на сегмент.
-
-**Кнопки:** ▶ Читать · ⏸ Пауза · ⏹ Стоп · галочка **Авто** · ✕ закрыть.
-**Горячие клавиши:** Ctrl+Alt+R (читать), Ctrl+Alt+P (пауза), Ctrl+Alt+S (стоп).
-
----
-
-## 9. Автозапуск и ярлык (необязательно)
-
-Приложение имеет встроенную защиту от повторного запуска (мьютекс `OpenCodeReadAloudApp`),
-поэтому автозапуск и ручной ярлык не создадут второй экземпляр.
-
-**Ярлык на рабочий стол** (запуск без окна консоли через `pythonw.exe`):
-
-```powershell
-$desktop = [Environment]::GetFolderPath('Desktop')
 $ws = New-Object -ComObject WScript.Shell
-$lnk = $ws.CreateShortcut("$desktop\Озвучка OpenCode.lnk")
+$lnk = $ws.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\Озвучка OpenCode.lnk")
 $lnk.TargetPath = "C:\...\pythonw.exe"
 $lnk.Arguments = '"C:\open-code-read-aloud\read-aloud.py"'
-$lnk.WorkingDirectory = "C:\open-code-read-aloud"
 $lnk.Save()
 ```
+Для автозапуска положите ярлык в `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`.
 
-**Автозапуск** (Windows): положить ярлык в
-`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`.
-
----
-
-## 10. Проверка (smoke test)
-
-1. Запустить приложение → окно «Готово», один процесс `python.exe`.
-2. Нажать **▶ Читать** после ответа OpenCode → голос читает.
-3. Включить **Авто** → задать вопрос → ответ читается сам через ~3 с после завершения.
+### 9. Проверка
+1. Запустить → окно «Готово».
+2. Кнопка ▶ → голос читает ответ.
+3. Шестерёнка → авто-чтение, язык, горячие клавиши.
 4. Горячие клавиши работают, когда окно не в фокусе.
-5. Перезапустить приложение → «Авто» осталось включённым (сохранено в конфиг).
 
-Тестовый текст (все элементы сразу) — скопируйте в ответ OpenCode и нажмите «Читать»:
-
-> Начнём с английских терминов: Text to Speech, Piper, Silero. Сравнение в таблице:
-> | Модель | Скорость |
-> | Silero | быстрая |
-> Установка заняла 1.5 секунды и 2 часа, скачалось 3.14 гигабайта. Модель весит 128 мегабайт,
-> качество выросло на 80 процентов.
-
-Ожидаемо услышите: «…пайпер, силеро… Смотри таблицу. …полтора секунды и два часа… три целых
-четырнадцать сотых гигабайта… сто двадцать восемь мегабайт… восемьдесят процентов».
+### 10. Диагностика
+- Ничего не читается / окно не появляется — смотрите `read-aloud-error.log`.
+- Модель не скачалась — проверьте `site-packages/silero/model/`.
+- Хоткеи не работают — запустите от имени администратора.
+- На Windows используйте `python -m pip`, а не голый `pip`.
 
 ---
 
-## 11. Диагностика
+## English
 
-- **Ничего не читается / окно не появляется** — смотрите `read-aloud-error.log`
-  (пишется только при крахе в блоке `__main__`).
-- **Модель не скачалась** — проверьте `...\site-packages\silero\model\v5_6_ru.pt`.
-- **Хоткеи не работают** — проверьте, что библиотека `keyboard` установлена; при проблемах
-  запустите приложение от имени администратора.
-- **Torch не ставится** — на Windows используйте `python -m pip`, а не голый `pip`
-  (PowerShell может блокировать `pip` из-за ExecutionPolicy).
-- **Кодировка** — всё читается в UTF-8; в старых консолях используйте `chcp 65001`.
+### 0. What you're installing
+A single-file Python app (Tkinter) with an overlay window that reads aloud the latest OpenCode assistant answer. Runs locally, offline. Engine: Silero (Russian + 5 other languages).
 
----
+### 1. Requirements
+| Item | Value |
+|---|---|
+| OS | Windows 10/11 (x64) |
+| Python | 3.10–3.12 |
+| CPU | AVX2 (any modern CPU) |
+| GPU | not required (Silero runs on CPU) |
+| RAM | ~1.5 GB |
+| Disk | ~250 MB (torch) + ~141 MB (Russian model) + ~20–50 MB per extra language |
 
-## 12. Манифест зависимостей (для воспроизведения)
+### 2. Get the project files
+```
+read-aloud.py            — main app
+read-aloud-config.json   — settings (speed, voice, language, hotkeys, auto)
+skip-symbols.json        — symbol/table filter
+requirements.txt         — Python dependencies
+LICENSE                  — license (code — MIT)
+docs/                    — screenshots
+README.md / INSTALL.md / NOTES.md / TEXT-GUIDE.md
+```
+Copy them to a working folder, e.g. `C:\open-code-read-aloud\`. Config and database paths are auto-detected.
 
-| Компонент | Версия (проверено) | Назначение |
-|---|---|---|
-| Python | 3.12.10 | интерпретатор |
-| torch | 2.14.1+cu126 | тензорный движок Silero |
-| torchaudio | 2.11.0+cu126 | ресемплинг аудио |
-| silero | (pip, актуальный) | TTS, модель `v5_6_ru` |
-| omegaconf | (актуальный) | конфиги silero |
-| num2words | (актуальный) | числа/дроби → слова |
-| pygame | (актуальный) | воспроизведение + пауза |
-| pystray | (актуальный) | иконка и меню в системном трее |
-| pillow | (актуальный) | генерация иконки для трея |
-| keyboard | (актуальный) | глобальные горячие клавиши |
-| Piper | *не обязателен* | мёртвый код, не используется |
+### 3. Install dependencies
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt        # CPU torch build
+# for GPU, install torch with the cu126 index from pytorch.org
+```
 
----
+### 4. Silero model
+Downloaded **automatically on first use of each language** (cache: `site-packages/silero/model/`). The model is not bundled in this repo.
 
-## 13. Ограничения (честно, для ожиданий)
+### 5. Hotkeys
+Uses the `keyboard` library (installed with the rest). No extra programs, no tray icons. Usually works without admin rights; if hotkeys don't fire, run as administrator.
 
-- Согласование числительных не идеально: «1.5 секунды» → «полтора секунд».
-- Транслитерация — фонетическая, без словаря произношений («English» → «инглиш»).
-- Скорость регулируется ползунком 0.6–1.4 (ресемплинг); на крайних значениях меняется тембр.
-- Одна строка текста для Silero должна быть ≤ ~140 символов (предупреждение в консоли);
-  длинные ответы приложение режет на сегменты по предложениям/абзацам.
+### 6. Paths
+Auto-detected: config lives next to the script, the OpenCode database is at `~/.local/share/opencode/opencode.db`. No manual editing needed.
 
-Подробности архитектуры и рекомендации по доработке — в **NOTES.md**.
+### 7. Run
+```powershell
+python read-aloud.py
+```
+The window appears centered. The first synthesis on a language loads its model (~2–5 s), after that it's fast.
+
+### 8. Autostart & shortcut
+The app has a single-instance guard (mutex). Desktop shortcut (no console, via `pythonw.exe`):
+```powershell
+$ws = New-Object -ComObject WScript.Shell
+$lnk = $ws.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\OpenCode Read Aloud.lnk")
+$lnk.TargetPath = "C:\...\pythonw.exe"
+$lnk.Arguments = '"C:\open-code-read-aloud\read-aloud.py"'
+$lnk.Save()
+```
+For autostart, place the shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`.
+
+### 9. Verify
+1. Run → window shows "Готово".
+2. Press ▶ → the answer is spoken.
+3. Gear icon → auto-read, language, hotkeys.
+4. Hotkeys work even when the window is not focused.
+
+### 10. Troubleshooting
+- No sound / no window — check `read-aloud-error.log`.
+- Model didn't download — check `site-packages/silero/model/`.
+- Hotkeys don't work — run as administrator.
+- On Windows use `python -m pip`, not bare `pip`.

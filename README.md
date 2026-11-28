@@ -1,133 +1,125 @@
 # OpenCode Read Aloud
 
-Локальная озвучка ответов **OpenCode** — приложение читает ответы ассистента вслух, полностью офлайн, без облаков.
+Локальная озвучка ответов **OpenCode** — читает ответы ассистента вслух, полностью офлайн.
+<br>Local text-to-speech for **OpenCode** answers — reads the assistant's replies aloud, fully offline.
 
-> Решение «под ключ»: лёгкий нейросетевой синтез (Silero), умная подготовка текста, авто-чтение и оверлей-окно с кнопками.
+> Решение «под ключ»: лёгкий нейросетевой синтез (Silero), умная подготовка текста, авто-чтение, перемотка и компактный оверлей-плеер.
+> <br>Turnkey solution: lightweight neural synthesis (Silero), smart text preprocessing, auto-read, seeking, and a compact overlay player.
 
-![Скриншот плеера](docs/screenshot.png)
+| Плеер · Player | Настройки · Settings | Выбор языка · Language | Выбор голоса · Voice |
+|---|---|---|---|
+| ![Плеер](docs/screenshot.png) | ![Настройки](docs/settings.png) | ![Язык](docs/language.png) | ![Голос](docs/voice.png) |
 
 ---
 
-## Что это
+## Русский
 
-Мини-приложение (перетаскиваемое окно **поверх всех окон**) + фоновый наблюдатель, который следит за базой OpenCode и **автоматически читает вслух** каждый готовый ответ ассистента.
+### Что это
+Мини-приложение (перетаскиваемое окно **поверх всех окон**) + фоновый наблюдатель, который следит за базой OpenCode и **автоматически читает вслух** каждый готовый ответ. Ничего не уходит в интернет — синтез идёт локально.
 
-Ничего не уходит в интернет: синтез идёт локально на вашем компьютере.
+### Возможности
+- **Движок Silero v5** — чёткий русский голос для модели ~141 МБ.
+- **Транслитерация** — английские/латинские слова читаются русским голосом (любой язык с русским акцентом).
+- **Выбор языка** — Русский, English, Deutsch, Español, Français, Українська. Голоса меняются под выбранный язык автоматически.
+- **Выбор голоса** — выпадающий список (у русского 5 голосов, у английского 10 и т.д.).
+- **Числа, дроби, единицы** в слова: `100` → «сто», `1.5` → «полтора», `128 МБ` → «сто двадцать восемь мегабайт».
+- **Таблицы** → фраза «Смотри таблицу».
+- **Паузы** — по абзацам, заголовкам, перед скобками и кавычками.
+- **Авто-чтение** — читает ответ, как только он готов.
+- **Очередь чтения** — новые ответы встают в очередь.
+- **Навигация** — кнопки ‹ ›, при переключении ответ читается сразу.
+- **Перемотка** — клик/протяжка по полосе прогресса.
+- **Управление** — одна кнопка ▶ (она же ⏸) и ⏹ Стоп.
+- **Скорость** — ползунок 0.6–1.4 (ресемплинг, реально меняет темп).
+- **Сворачивание в трей** — кнопка «—».
+- **Настройки** — авто-чтение, язык и горячие клавиши (шестерёнка).
+- **Горячие клавиши** — Ctrl+Alt+R / P / S (библиотека `keyboard`).
+- **Фильтр символов** — `skip-symbols.json`.
+- **Защита от повторного запуска** (мьютекс).
 
-## Возможности
-
-- **Движок Silero v5** — русский голос, чёткий и естественный для модели ~141 МБ
-- **Транслитерация** — английские/латинские слова переводятся в кириллицу и читаются русским голосом (любой язык с русским акцентом)
-- **Числа и дроби в слова**: `100` → «сто», `1.5` → «полтора», `3.14` → «три целых четырнадцать сотых»
-- **Единицы измерения проговариваются**: `МБ` → «мегабайт», `сек` → «секунд»
-- **Таблицы** → фраза «Смотри таблицу» (чтобы слушатель посмотрел на экран)
-- **Паузы** — по абзацам, заголовкам, перед скобками и кавычками; точки в конце строк
-- **Авто-чтение** — следит за базой OpenCode и читает ответ, как только он готов (~3 с задержка на «стабилизацию»)
-- **Очередь чтения** — новые ответы, пришедшие во время чтения, встают в очередь и читаются по порядку
-- **Навигация по ответам** — кнопки ◀ / ▶ (предыдущий / следующий ответ) + счётчик «3/5»
-- **Плеер в стиле макета** (`pleer_UX.JPG`): тёмная карточка, визуализатор, круглые кнопки ▶ / ⏸ / ⏹, прогресс с таймингом, переключатель «Ответ N / M», ползунок скорости
-- **Перемотка**: клик или протягивание по полосе прогресса переносит чтение в нужное место (пауза и скорость сохраняются)
-- **Управление**: одна кнопка ▶ (она же ⏸ при чтении) и ⏹ Стоп. Переключение ответов ‹ › сразу начинает чтение выбранного ответа
-- **Выбор голоса** — кнопка «Голос» открывает список вниз (Xenia, Kseniya, Baya, Aidar, Eugene — голоса модели Silero v5)
-- **Настройки** (шестерёнка внизу): переключатель авто-чтения новых ответов и горячие клавиши Ctrl+Alt+R / P / S с кнопкой «Применить клавиши». Стиль как у плеера, один шрифт
-- **Скорость речи** — ползунок 0.6–1.4 с точкой посередине (1.0 = 100%, притягивается к центру; реально меняет темп Silero, применяется к следующему чтению)
-- **Сворачивание в трей** — кнопка «—» прячет окно в системный трей (меню иконки: показать/читать/пауза/стоп/выход)
-- **Настраиваемый фильтр символов** (`skip-symbols.json`)
-- **Защита от повторного запуска** (мьютекс — автозапуск и ярлык не дадут второй экземпляр)
-
-> Горячие клавиши — библиотека `keyboard` (без внешних программ и без иконки в трее).
-> Окно запускается по центру экрана, перетаскивается за любое пустое место карточки.
-> Авто-чтение и горячие клавиши живут в окне настроек (шестерёнка).
-
-## Как это работает (конвейер текста)
-
-```
-ответ OpenCode (markdown)
-   │
-   ├─ apply_symbol_rules   — таблицы → «Смотри таблицу», replace-символы, skip-символы
-   ├─ add_pauses           — заголовки/скобки/кавычки → паузы (переносы строк)
-   ├─ normalize_decimals   — дроби → слова (1.5 → «полтора»)
-   ├─ normalize_numbers    — целые числа → слова (100 → «сто»)
-   ├─ normalize_units      — единицы → слова (МБ → «мегабайт»)
-   ├─ transliterate_latin  — латиница → кириллица (English → «инглиш»)
-   ├─ split_segments       — по абзацам и предложениям (каждый = отдельная пауза)
-   └─ synth_silero_wav     — Silero → WAV → склейка с паузами → воспроизведение
-```
-
-## Требования
-
-| Что | Значение |
-|---|---|
-| ОС | Windows 10/11 (x64) |
-| Python | 3.10–3.12 |
-| Процессор | с AVX2 (любой современный) |
-| Видеокарта | **не нужна** (Silero работает на CPU) |
-| ОЗУ | ~1,2 ГБ |
-| Диск | ~300 МБ (зависимости) + ~141 МБ (модель) |
-
-## Быстрый старт
-
+### Быстрый старт
 ```powershell
-# 1. зависимости (на Windows используйте python -m pip)
-python -m pip install torch torchaudio           # CPU-версия (или cu126 для GPU)
-python -m pip install silero omegaconf num2words pygame pystray pillow keyboard
-
-# 2. запуск (модель Silero скачается при первом запуске, ~141 МБ)
+python -m pip install -r requirements.txt
 python read-aloud.py
 ```
+Модель нужного языка скачивается при первом использовании.
 
-Подробная пошаговая установка — в [`INSTALL.md`](INSTALL.md).
-
-## Конфигурация
-
-### `read-aloud-config.json`
+### Конфигурация
+`read-aloud-config.json`:
 ```json
 {
-  "speed_ru": 100,          // скорость речи, % (60–140; 100 = 1.0, естественная)
-  "speaker": "xenia",       // голос (xenia / kseniya / baya / aidar / eugene)
-  "auto_read": false,       // авто-чтение (вкл/выкл, сохраняется)
+  "speed_ru": 100,          // скорость (60–140; 100 = 1.0)
+  "speaker": "xenia",       // голос текущего языка
+  "language": "ru",         // язык (ru/en/de/es/fr/ua)
+  "auto_read": false,
   "hotkey_read": "ctrl+alt+r",
   "hotkey_pause": "ctrl+alt+p",
   "hotkey_stop": "ctrl+alt+s"
 }
 ```
 
-### `skip-symbols.json`
+### Документация
+- [`INSTALL.md`](INSTALL.md) — пошаговая установка (RU/EN).
+- [`NOTES.md`](NOTES.md) — архитектура, рекомендации, лицензии (RU/EN).
+- [`TEXT-GUIDE.md`](TEXT-GUIDE.md) — как оформлять текст для качественной озвучки (RU/EN).
+
+### Лицензия
+- **Код** — MIT (`LICENSE`).
+- **Модель Silero v5** — CC BY-NC (некоммерческая), скачивается при первом запуске и не входит в репозиторий. Для коммерции используйте `v5_cis_base` (MIT) или Piper (MIT).
+
+---
+
+## English
+
+### What it is
+A small always-on-top overlay window + a background watcher that reads the OpenCode database and **automatically speaks each finished answer**. Everything runs locally — nothing is sent over the network.
+
+### Features
+- **Silero v5 engine** — a crisp Russian voice, ~141 MB model.
+- **Transliteration** — English/Latin words are read by the Russian voice (any language with a Russian accent).
+- **Language selection** — Russian, English, Deutsch, Español, Français, Українська. Voices update automatically per language.
+- **Voice selection** — dropdown (5 voices for Russian, 10 for English, etc.).
+- **Numbers, decimals, units** → words: `100` → "one hundred", `1.5` → "one point five", `128 MB` → "one hundred and twenty-eight megabytes".
+- **Tables** → the phrase "See the table".
+- **Pauses** — per paragraph, heading, before parentheses and quotes.
+- **Auto-read** — reads an answer as soon as it is ready.
+- **Read queue** — new answers are queued.
+- **Navigation** — ‹ › buttons; switching answers starts reading immediately.
+- **Seeking** — click/drag on the progress bar.
+- **Controls** — one ▶ button (also ⏸) and ⏹ Stop.
+- **Speed** — 0.6–1.4 slider (resampling, actually changes tempo).
+- **Minimize to tray** — the «—» button.
+- **Settings** — auto-read, language, and hotkeys (gear icon).
+- **Hotkeys** — Ctrl+Alt+R / P / S (the `keyboard` library).
+- **Symbol filter** — `skip-symbols.json`.
+- **Single-instance guard** (mutex).
+
+### Quick start
+```powershell
+python -m pip install -r requirements.txt
+python read-aloud.py
+```
+The model for each language is downloaded on first use.
+
+### Configuration
+`read-aloud-config.json`:
 ```json
 {
-  "skip_tables": true,               // таблицы → фраза-подсказка
-  "table_phrase": "Смотри таблицу", // что говорить вместо таблицы
-  "skip": ["*", "#", "_", "|"],     // символы, которые не читать
-  "replace": {"&": " и ", "%": " процентов "}  // символ → слово
+  "speed_ru": 100,
+  "speaker": "xenia",
+  "language": "ru",
+  "auto_read": false,
+  "hotkey_read": "ctrl+alt+r",
+  "hotkey_pause": "ctrl+alt+p",
+  "hotkey_stop": "ctrl+alt+s"
 }
 ```
 
-## Файлы проекта
+### Documentation
+- [`INSTALL.md`](INSTALL.md) — step-by-step setup (RU/EN).
+- [`NOTES.md`](NOTES.md) — architecture, recommendations, licenses (RU/EN).
+- [`TEXT-GUIDE.md`](TEXT-GUIDE.md) — how to write text for good speech output (RU/EN).
 
-| Файл | Назначение |
-|---|---|
-| `read-aloud.py` | основное приложение (UI + синтез + авто-чтение) |
-| `read-aloud-config.json` | настройки (скорость, голос, клавиши, авто) |
-| `skip-symbols.json` | фильтр символов и таблиц |
-| `requirements.txt` | зависимости Python |
-| `LICENSE` | лицензия (код — MIT) |
-| `docs/screenshot.png` | скриншот интерфейса |
-| `README.md` | этот файл |
-| `INSTALL.md` | пошаговая установка |
-| `NOTES.md` | архитектура, рекомендации, лицензии, подводные камни |
-| `TEXT-GUIDE.md` | как оформлять текст для качественной озвучки |
-
-## Лицензия
-
-- **Код** — лицензия **MIT** (см. `LICENSE`).
-- **Модель Silero v5** (`v5_6_ru`) — **CC BY-NC 4.0** (некоммерческая). Она скачивается
-  автоматически при первом запуске и **не входит в репозиторий**. Для коммерческого
-  использования замените модель на `v5_cis_base` (MIT) или Piper (MIT).
-
-Подробности — в `NOTES.md`, раздел «Лицензии».
-
-## Ограничения (честно)
-
-- Согласование числительных с существительными не идеально: «полтора секунд» вместо «полторы секунды».
-- Транслитерация — фонетическая и приблизительная (English → «инглиш»), без словаря произношений.
-- Скорость меняется ресемплингом (0.6–1.4); на крайних значениях слегка меняется тембр.
+### License
+- **Code** — MIT (`LICENSE`).
+- **Silero v5 model** — CC BY-NC (non-commercial), downloaded on first run, not bundled in this repo. For commercial use switch to `v5_cis_base` (MIT) or Piper (MIT).

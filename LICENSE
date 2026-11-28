@@ -22,17 +22,17 @@ SOFTWARE.
 
 ---
 
-## Лицензия синтеза речи (важно!)
+## Лицензия синтеза речи (важно!) / Speech-synthesis license (important!)
 
-Лицензия MIT выше относится **только к коду этого репозитория**.
-
-Синтез речи выполняется моделью **Silero TTS** (`v5_6_ru`), которая скачивается
+**Русский.** Лицензия MIT выше относится **только к коду этого репозитория**. Синтез речи
+выполняется моделью **Silero TTS** (для русского — `v5_6_ru`), которая скачивается
 автоматически при первом запуске и **не входит в этот репозиторий**. Эта модель
-распространяется по лицензии **CC BY-NC 4.0 (некоммерческая)**.
+распространяется по лицензии **CC BY-NC 4.0 (некоммерческая)**. Для коммерческого
+использования замените модель: **Silero `v5_cis_base`** (MIT, без автоударений) или
+**Piper** (MIT, голос `ru_RU-*`). Подробнее — в `NOTES.md`, раздел «Лицензии».
 
-Для коммерческого использования замените модель:
-- **Silero `v5_cis_base`** — лицензия MIT (коммерчески свободна), но без автоматической
-  расстановки ударений (качество ниже);
-- либо вернитесь к **Piper** (лицензия MIT) с русским голосом `ru_RU-*`.
-
-Подробнее — в `NOTES.md`, раздел «Лицензии».
+**English.** The MIT license above covers **only the code in this repository**. Speech is
+synthesized by the **Silero TTS** model (Russian: `v5_6_ru`), which is downloaded
+automatically on first run and is **not included in this repository**. That model is licensed
+under **CC BY-NC 4.0 (non-commercial)**. For commercial use, switch to **Silero `v5_cis_base`**
+(MIT, no automatic stress) or **Piper** (MIT, `ru_RU-*` voice). See `NOTES.md`, "Licenses".
