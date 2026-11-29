@@ -1187,7 +1187,11 @@ class ReadAloudApp:
         if self._pos < 0:
             self._pos = len(answers) - 1 if answers else -1
         self._update_nav_status(len(answers), self._pos)
-        self._request_read(mid)
+        if self.paused:
+            # новое сообщение пришло, пока плеер на паузе — сразу возобновляем чтение
+            self._jump_to(mid)
+        else:
+            self._request_read(mid)
 
     def _request_read(self, mid):
         if mid is None:
