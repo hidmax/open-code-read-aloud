@@ -62,6 +62,7 @@ python read-aloud.py
 - [`INSTALL.md`](INSTALL.md) — пошаговая установка (RU/EN).
 - [`NOTES.md`](NOTES.md) — архитектура, рекомендации, лицензии (RU/EN).
 - [`TEXT-GUIDE.md`](TEXT-GUIDE.md) — как оформлять текст для качественной озвучки (RU/EN).
+- [`PROMOTION.md`](PROMOTION.md) — продвижение на GitHub: topics, описание, демо, каналы.
 
 ### История создания
 Всё началось вечером 28 ноября с готовых плагинов — сначала `opencode-smart-voice-notify`, затем `opencode-plugin-voice` — оба не заработали, поэтому решили писать своё решение с нуля. Для озвучки перебрали три движка:
@@ -132,6 +133,7 @@ The model for each language is downloaded on first use.
 - [`INSTALL.md`](INSTALL.md) — step-by-step setup (RU/EN).
 - [`NOTES.md`](NOTES.md) — architecture, recommendations, licenses (RU/EN).
 - [`TEXT-GUIDE.md`](TEXT-GUIDE.md) — how to write text for good speech output (RU/EN).
+- [`PROMOTION.md`](PROMOTION.md) — GitHub promotion: topics, description, demo, channels.
 
 ### History
 It all started on the evening of November 28 with ready-made plugins — first `opencode-smart-voice-notify`, then `opencode-plugin-voice` — both failed to work, so we decided to build our own solution from scratch. For speech we tried three engines:
