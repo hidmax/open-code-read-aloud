@@ -5,6 +5,9 @@
 
 > Решение «под ключ»: локальные нейросетевые модели (Silero) вместо облачных сервисов, умная подготовка текста, авто-чтение, перемотка и компактный оверлей-плеер.
 > <br>Turnkey solution: local neural models (Silero) instead of cloud services, smart text preprocessing, auto-read, seeking, and a compact overlay player.
+>
+> **Спроектировано для агентов ИИ** — устанавливается, настраивается и управляется командами агенту через конфиг-файлы, без кнопок и меню.
+> <br>**Designed for AI agents** — installed, configured, and controlled via agent commands and config files, no buttons or menus.
 
 | Плеер · Player | Настройки · Settings | Выбор языка · Language | Выбор голоса · Voice |
 |---|---|---|---|
@@ -18,6 +21,7 @@
 Мини-приложение (перетаскиваемое окно **поверх всех окон**) + фоновый наблюдатель, который следит за базой OpenCode и **автоматически читает вслух** каждый готовый ответ. **Голос — локальная модель Silero**: ничего не уходит в интернет, синтез идёт на вашем компьютере.
 
 ### Возможности
+- **Спроектировано для агентов ИИ** — установка, настройка и управление командами агенту через конфиг-файлы, без кнопок и меню.
 - **Движок Silero v5** — чёткий русский голос для модели ~141 МБ.
 - **Транслитерация** — английские/латинские слова читаются русским голосом (любой язык с русским акцентом).
 - **Выбор языка** — Русский, English, Deutsch, Español, Français, Українська. Голоса меняются под выбранный язык автоматически.
@@ -36,6 +40,13 @@
 - **Горячие клавиши** — Ctrl+Alt+R / P / S (библиотека `keyboard`).
 - **Фильтр символов** — `skip-symbols.json`.
 - **Защита от повторного запуска** (мьютекс).
+
+### Для агентов ИИ
+Проект рассчитан на **автоматическую установку и управление нейросетевым агентом** — без кнопок и меню:
+
+- **Установка** — две команды: `pip install -r requirements.txt` и `python read-aloud.py`.
+- **Настройка** — все параметры в конфиг-файлах (`read-aloud-config.json`, `skip-symbols.json`): агент просто редактирует JSON.
+- **Управление** — агент отвечает, приложение само читает ответ вслух (авто-чтение). Кнопки и горячие клавиши — только бонус для человека.
 
 ### Быстрый старт
 ```powershell
@@ -89,6 +100,7 @@ python read-aloud.py
 A small always-on-top overlay window + a background watcher that reads the OpenCode database and **automatically speaks each finished answer**. **The voice is a local Silero model**: nothing is sent over the network — synthesis runs on your machine.
 
 ### Features
+- **Made for AI agents** — install, configure, and run via agent commands and config files, no buttons or menus.
 - **Silero v5 engine** — a crisp Russian voice, ~141 MB model.
 - **Transliteration** — English/Latin words are read by the Russian voice (any language with a Russian accent).
 - **Language selection** — Russian, English, Deutsch, Español, Français, Українська. Voices update automatically per language.
@@ -107,6 +119,13 @@ A small always-on-top overlay window + a background watcher that reads the OpenC
 - **Hotkeys** — Ctrl+Alt+R / P / S (the `keyboard` library).
 - **Symbol filter** — `skip-symbols.json`.
 - **Single-instance guard** (mutex).
+
+### For AI agents
+The project is designed for **automatic installation and operation by an AI agent** — no buttons or menus:
+
+- **Install** — two commands: `pip install -r requirements.txt` and `python read-aloud.py`.
+- **Configure** — all settings live in config files (`read-aloud-config.json`, `skip-symbols.json`): the agent just edits JSON.
+- **Operate** — the agent answers, the app reads the reply aloud (auto-read). Buttons and hotkeys are just a bonus for humans.
 
 ### Quick start
 ```powershell

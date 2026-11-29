@@ -19,11 +19,12 @@
 | `opencode` | приложение, с которым работает |
 | `pytorch` | техстек (Silero работает на torch) |
 | `accessibility` | сценарий — читать ответы вслух |
+| `ai-agents`, `agentic`, `automation`, `headless` | ключевое отличие — установка и управление агентом, без кнопок и меню |
 
 ### 2. Description (установлено)
-> Offline TTS for OpenCode answers — local Silero voices, Russian & English, privacy-first · Офлайн-озвучка ответов OpenCode на локальных моделях Silero
+> Offline TTS for OpenCode answers — local Silero voices, agent-driven, privacy-first · Офлайн-озвучка ответов OpenCode на локальных моделях Silero
 
-Одна строка: **что делает + для кого + ключевое отличие** (офлайн, локальные модели).
+Одна строка: **что делает + для кого + ключевое отличие** (офлайн, локальные модели, управление агентом).
 
 ### 3. README — что уже есть, что добавить
 ✅ Уже сделано: скриншоты, быстрый старт (`pip install -r requirements.txt`), установка, лицензия, блок «История создания», двуязычность (RU/EN).
@@ -68,11 +69,12 @@ Only accurate, non-spammy labels:
 | `opencode` | the app it integrates with |
 | `pytorch` | tech stack (Silero runs on torch) |
 | `accessibility` | use case — reading answers aloud |
+| `ai-agents`, `agentic`, `automation`, `headless` | key differentiator — installed and operated by an agent, no buttons or menus |
 
 ### 2. Description (set)
-> Offline TTS for OpenCode answers — local Silero voices, Russian & English, privacy-first · Офлайн-озвучка ответов OpenCode на локальных моделях Silero
+> Offline TTS for OpenCode answers — local Silero voices, agent-driven, privacy-first · Офлайн-озвучка ответов OpenCode на локальных моделях Silero
 
-One line: **what it does + who for + key differentiator** (offline, local models).
+One line: **what it does + who for + key differentiator** (offline, local models, agent-driven).
 
 ### 3. README — done vs. to add
 ✅ Done: screenshots, quick start (`pip install -r requirements.txt`), setup, license, "History" block, bilingual (RU/EN).
