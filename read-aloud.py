@@ -22,6 +22,7 @@ HOME = os.path.expanduser("~")
 
 CONFIG = os.path.join(SCRIPT_DIR, "read-aloud-config.json")
 SKIP_CFG = os.path.join(SCRIPT_DIR, "skip-symbols.json")
+ABBREV_FILE = os.path.join(SCRIPT_DIR, "abbreviations.json")
 DB = os.path.join(HOME, ".local", "share", "opencode", "opencode.db")
 ERROR_LOG = os.path.join(SCRIPT_DIR, "read-aloud-error.log")
 
@@ -50,6 +51,23 @@ def save_config(cfg: dict) -> None:
             json.dump(cfg, f, ensure_ascii=False, indent=2)
     except Exception:
         pass
+
+
+def load_abbreviations() -> dict:
+    try:
+        with open(ABBREV_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return {
+            "ru": {str(k): str(v) for k, v in (d.get("ru") or {}).items()},
+            "en": {str(k): str(v) for k, v in (d.get("en") or {}).items()},
+        }
+    except Exception:
+        return {"ru": {}, "en": {}}
+
+
+ABBREV = load_abbreviations()
+URL_PLACEHOLDER = {"ru": "заглушка", "en": "placeholder"}
+CODE_PLACEHOLDER = {"ru": "заглушка", "en": "placeholder"}
 
 
 def load_symbol_rules() -> dict:
@@ -185,13 +203,55 @@ def ensure_periods(text: str) -> str:
     return "\n".join(lines)
 
 
+def strip_code(text: str, lang: str = "ru") -> str:
+    """Убирает код и HTML-разметку, заменяя их словом-заглушкой."""
+    ph = CODE_PLACEHOLDER.get(lang, "placeholder")
+    text = re.sub(r"```[\s\S]*?```", ph, text)                                   # блочный код
+    text = re.sub(r"`[^`\n]+`", ph, text)                                       # инлайн-код
+    text = re.sub(r"<(script|style|iframe)\b[^>]*>[\s\S]*?</\1>", ph, text,
+                  flags=re.IGNORECASE)                                          # блоки script/style/iframe
+    text = re.sub(r"</?[a-zA-Z][^>]*>", "", text)                               # остальные теги
+    return text
+
+
+def strip_urls(text: str, lang: str = "ru") -> str:
+    """Убирает ссылки и e-mail, заменяя их словом-заглушкой."""
+    ph = URL_PLACEHOLDER.get(lang, "placeholder")
+    text = re.sub(r"\b(?:https?|ftp)://\S+", ph, text, flags=re.IGNORECASE)
+    text = re.sub(r"\bwww\.\S+", ph, text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\b[\w-]+(?:\.[\w-]+)+\.(?:com|org|net|ru|io|dev|co|uk|de|fr|es|it|nl|ua|by|kz|ai|app|me|info|biz|xyz|pro|site|online)\b",
+        ph, text, flags=re.IGNORECASE)
+    text = re.sub(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b", ph, text)
+    return text
+
+
+def expand_abbreviations(text: str, lang: str = "ru") -> str:
+    """Расшифровывает сокращения в полные слова (по словарю, регистрозависимо)."""
+    abbr = ABBREV.get(lang) or {}
+    if not abbr:
+        return text
+    # длинные первыми, чтобы «УК РФ» заменилось раньше «УК»
+    for k in sorted(abbr, key=len, reverse=True):
+        full = abbr[k]
+        if "." in k:
+            pat = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])" + re.escape(k) + r"(?![A-Za-zА-Яа-яЁё0-9])")
+        else:
+            pat = re.compile(r"\b" + re.escape(k) + r"\b")
+        text = pat.sub(full, text)
+    return text
+
+
 def prepare_text(text: str, lang: str = "ru") -> str:
+    text = strip_code(text, lang)
+    text = strip_urls(text, lang)
     text = apply_symbol_rules(text)
     text = add_pauses(text)
     text = normalize_decimals(text, lang)
     text = normalize_numbers(text, lang)
     if lang == "ru":
         text = normalize_units(text)
+    text = expand_abbreviations(text, lang)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", " ", text)
     text = re.sub(r"[✅✔✓☑•·]", " ", text)
     # схлопнуть пробелы, но сохранить переносы строк (каждый перенос = пауза)

@@ -27,6 +27,8 @@
 - **Выбор языка** — Русский, English, Deutsch, Español, Français, Українська. Голоса меняются под выбранный язык автоматически.
 - **Выбор голоса** — выпадающий список (у русского 5 голосов, у английского 10 и т.д.).
 - **Числа, дроби, единицы** в слова: `100` → «сто», `1.5` → «полтора», `128 МБ` → «сто двадцать восемь мегабайт».
+- **Сокращения в слова** — `ФЗ` → «Федеральный закон», `ПК` → «персональный компьютер» (словарь `abbreviations.json`, 100+ сокращений).
+- **Без мусора** — ссылки, e-mail, код и HTML-разметка заменяются словом «заглушка».
 - **Таблицы** → фраза «Смотри таблицу».
 - **Паузы** — по абзацам, заголовкам, перед скобками и кавычками.
 - **Авто-чтение** — читает ответ, как только он готов.
@@ -45,7 +47,7 @@
 Проект рассчитан на **автоматическую установку и управление нейросетевым агентом** — без кнопок и меню:
 
 - **Установка** — две команды: `pip install -r requirements.txt` и `python read-aloud.py`.
-- **Настройка** — все параметры в конфиг-файлах (`read-aloud-config.json`, `skip-symbols.json`): агент просто редактирует JSON.
+- **Настройка** — все параметры в конфиг-файлах (`read-aloud-config.json`, `skip-symbols.json`, `abbreviations.json`): агент просто редактирует JSON.
 - **Управление** — агент отвечает, приложение само читает ответ вслух (авто-чтение). Кнопки и горячие клавиши — только бонус для человека.
 
 ### Быстрый старт
@@ -106,6 +108,8 @@ A small always-on-top overlay window + a background watcher that reads the OpenC
 - **Language selection** — Russian, English, Deutsch, Español, Français, Українська. Voices update automatically per language.
 - **Voice selection** — dropdown (5 voices for Russian, 10 for English, etc.).
 - **Numbers, decimals, units** → words: `100` → "one hundred", `1.5` → "one point five", `128 MB` → "one hundred and twenty-eight megabytes".
+- **Abbreviations expanded** — `ФЗ` → "Federal Law", `ПК` → "personal computer" (dictionary `abbreviations.json`, 100+ entries).
+- **No noise** — URLs, e-mails, code and HTML markup are replaced with "placeholder".
 - **Tables** → the phrase "See the table".
 - **Pauses** — per paragraph, heading, before parentheses and quotes.
 - **Auto-read** — reads an answer as soon as it is ready.
@@ -124,7 +128,7 @@ A small always-on-top overlay window + a background watcher that reads the OpenC
 The project is designed for **automatic installation and operation by an AI agent** — no buttons or menus:
 
 - **Install** — two commands: `pip install -r requirements.txt` and `python read-aloud.py`.
-- **Configure** — all settings live in config files (`read-aloud-config.json`, `skip-symbols.json`): the agent just edits JSON.
+- **Configure** — all settings live in config files (`read-aloud-config.json`, `skip-symbols.json`, `abbreviations.json`): the agent just edits JSON.
 - **Operate** — the agent answers, the app reads the reply aloud (auto-read). Buttons and hotkeys are just a bonus for humans.
 
 ### Quick start

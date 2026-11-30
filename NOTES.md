@@ -24,14 +24,17 @@
 
 ### 2. Конвейер текста (`prepare_text`)
 Порядок важен (дроби ДО целых чисел):
-1. `apply_symbol_rules` — таблицы → «Смотри таблицу», replace/skip символы.
-2. `add_pauses` — заголовки/скобки/кавычки → переносы строк (паузы).
-3. `normalize_decimals` — дроби → слова (для ru: «полтора», «три целых…»; для других: «point»).
-4. `normalize_numbers` — целые → слова (num2words на языке).
-5. `normalize_units` — только для ru (МБ → «мегабайт»).
-6. Для ru — `transliterate_latin` (латиница → кириллица).
-7. `split_segments` — каждый перенос строки = пауза.
-8. `synth_silero_wav` — Silero → WAV 22050 Гц, склейка с паузами.
+1. `strip_code` — код и HTML-разметка → «заглушка».
+2. `strip_urls` — ссылки и e-mail → «заглушка».
+3. `apply_symbol_rules` — таблицы → «Смотри таблицу», replace/skip символы.
+4. `add_pauses` — заголовки/скобки/кавычки → переносы строк (паузы).
+5. `normalize_decimals` — дроби → слова (для ru: «полтора», «три целых…»; для других: «point»).
+6. `normalize_numbers` — целые → слова (num2words на языке).
+7. `normalize_units` — только для ru (МБ → «мегабайт»).
+8. `expand_abbreviations` — сокращения → полные слова (словарь `abbreviations.json`, регистрозависимо).
+9. Для ru — `transliterate_latin` (латиница → кириллица).
+10. `split_segments` — каждый перенос строки = пауза.
+11. `synth_silero_wav` — Silero → WAV 22050 Гц, склейка с паузами.
 
 ### 3. Языки
 Таблица `LANGUAGES`: `ru` (v5_6_ru, 5 голосов), `en` (v3_en), `de`, `es`, `fr`, `ua`.
@@ -83,13 +86,16 @@ A single file `read-aloud.py` with three layers:
 
 ### 2. Text pipeline (`prepare_text`)
 Order matters (decimals BEFORE integers):
-1. `apply_symbol_rules` — tables → phrase, replace/skip symbols.
-2. `add_pauses` — headings/parentheses/quotes → line breaks (pauses).
-3. `normalize_decimals` — decimals → words (ru: special forms; others: "point").
-4. `normalize_numbers` — integers → words (num2words per language).
-5. `normalize_units` — Russian only (МБ → "megabyte").
-6. For ru — `transliterate_latin` (Latin → Cyrillic).
-7. `split_segments` — each newline = a pause.
+1. `strip_code` — code and HTML markup → "placeholder".
+2. `strip_urls` — URLs and e-mails → "placeholder".
+3. `apply_symbol_rules` — tables → phrase, replace/skip symbols.
+4. `add_pauses` — headings/parentheses/quotes → line breaks (pauses).
+5. `normalize_decimals` — decimals → words (ru: special forms; others: "point").
+6. `normalize_numbers` — integers → words (num2words per language).
+7. `normalize_units` — Russian only (МБ → "megabyte").
+8. `expand_abbreviations` — abbreviations → full words (dictionary `abbreviations.json`, case-sensitive).
+9. For ru — `transliterate_latin` (Latin → Cyrillic).
+10. `split_segments` — each newline = a pause.
 8. `synth_silero_wav` — Silero → WAV 22050 Hz, concatenated with gaps.
 
 ### 3. Languages
